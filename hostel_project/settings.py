@@ -31,6 +31,11 @@ DEBUG = env.bool("DEBUG", default=True)
 
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["127.0.0.1", "localhost"])
 
+CSRF_TRUSTED_ORIGINS = env.list(
+    "CSRF_TRUSTED_ORIGINS",
+    default=[]
+)
+
 
 # Application definition
 
@@ -142,6 +147,26 @@ LOGOUT_REDIRECT_URL = "home"
 
 CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap5"
 CRISPY_TEMPLATE_PACK = "bootstrap5"
+
+# ---------------------------------------------------------------------------
+# Email configuration (forgot-password OTP and other platform email)
+# ---------------------------------------------------------------------------
+# When EMAIL_BACKEND is not set in the environment, Django falls back to the
+# console backend in DEBUG and the SMTP backend configured below in production.
+# SMTP credentials are read from environment variables only — never hardcode them.
+EMAIL_BACKEND = env(
+    "EMAIL_BACKEND",
+    default="django.core.mail.backends.console.EmailBackend" if DEBUG
+            else "django.core.mail.backends.smtp.EmailBackend",
+)
+EMAIL_HOST = env("EMAIL_HOST", default="localhost")
+EMAIL_PORT = env.int("EMAIL_PORT", default=587)
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
+EMAIL_FILE_PATH = env("EMAIL_FILE_PATH", default="")
+EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
+EMAIL_USE_SSL = env.bool("EMAIL_USE_SSL", default=False)
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="Hostel Kenya <no-reply@hostelkenya.local>")
 
 ASGI_APPLICATION = "hostel_project.asgi.application"
 # Django-native messaging (no Matrix / E2EE). Enabled in DEBUG; set explicitly
