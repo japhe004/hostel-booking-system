@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Institution group chat | Hostel Kenya{% endblock %}
+{% block content %}
+<section class="container pt-4">
+  <a href="{% url 'messaging:inbox' %}" class="small fw-semibold text-decoration-none">← Messages</a>
+  <div class="my-3 reveal">
+    <span class="hk-eyebrow">Administrator tool</span>
+    <h1 class="section-title mb-1">Group chat per institution</h1>
+    <p class="text-muted mb-0">Choose an institution to open its shared group chat. Active students registered to that
+      institution will be included.</p>
+  </div>
+  <div class="row justify-content-center">
+    <div class="col-lg-6">
+      <form method="post" class="card reveal">
+        <div class="card-body">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label" for="institution-id">Institution</label>
+            <select class="form-select" id="institution-id" name="institution_id" required>
+              <option value="">Select an institution</option>
+              {% for institution in institutions %}<option value="{{ institution.pk }}">{{ institution.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% if not institutions %}<p class="text-muted small mb-3">There are no active institutions.</p>{% endif %}
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary" {% if not institutions %}disabled{% endif %}>Open group chat</button>
+            <a class="btn btn-outline-dark" href="{% url 'messaging:inbox' %}">Cancel</a>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

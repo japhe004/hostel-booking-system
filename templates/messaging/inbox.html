@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Messages | Hostel Kenya{% endblock %}
+{% block content %}
+<section class="container pt-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 reveal">
+    <div>
+      <span class="hk-eyebrow">Conversations</span>
+      <h1 class="section-title mb-1">Messages</h1>
+      <p class="text-muted mb-0">Find a person or open an existing conversation.</p>
+    </div>
+    <a class="btn btn-primary" href="{% url 'messaging:create_group' %}">+ Group Chat</a>
+  </div>
+
+  <div class="row g-3 mb-4 reveal" aria-label="Start a conversation">
+    <div class="col-sm-6 col-md-3"><a class="card card-body hk-card-hover h-100 text-decoration-none"
+        href="{% url 'messaging:new_private' 'student' %}"><span
+          class="hk-chip mb-2 align-self-start">INDIVIDUAL</span><strong class="fs-6">Students</strong><small
+          class="text-muted">Start a private chat.</small></a></div>
+    <div class="col-sm-6 col-md-3"><a class="card card-body hk-card-hover h-100 text-decoration-none"
+        href="{% url 'messaging:new_private' 'landlord' %}"><span
+          class="hk-chip mb-2 align-self-start">INDIVIDUAL</span><strong class="fs-6">Landlords</strong><small
+          class="text-muted">Ask about listings.</small></a></div>
+    <div class="col-sm-6 col-md-3"><a class="card card-body hk-card-hover h-100 text-decoration-none"
+        href="{% url 'messaging:new_private' 'admin' %}"><span
+          class="hk-chip mb-2 align-self-start">INDIVIDUAL</span><strong class="fs-6">Administrators</strong><small
+          class="text-muted">Reach platform staff.</small></a></div>
+    <div class="col-sm-6 col-md-3"><a class="card card-body hk-card-hover h-100 text-decoration-none"
+        href="{% url 'messaging:create_group' %}"><span class="hk-chip mb-2 align-self-start">GROUP</span><strong
+          class="fs-6">Create a group</strong><small class="text-muted">Invite several people together.</small></a>
+    </div>
+  </div>
+
+  <section class="card reveal msg-sidebar">
+    <div class="card-body border-bottom">
+      <form method="get" class="d-flex gap-2" role="search">
+        <label class="visually-hidden" for="conversation-search">Search conversations</label>
+        <input id="conversation-search" class="form-control" type="search" name="q" value="{{ query }}"
+          placeholder="Search conversations…">
+        <button class="btn btn-outline-primary px-3">Search</button>
+      </form>
+    </div>
+    <div class="px-3 pt-3">
+      <h2 class="h6 mb-2 text-muted text-uppercase small fw-bold" style="letter-spacing:.08em">Individual chats</h2>
+    </div>
+    <div class="px-2 pb-2">
+      {% for row in individual_rows %}
+      <a class="msg-list-item" href="{% url 'messaging:detail' row.conversation.pk %}">
+        {% if row.peer and row.peer.profile_photo %}
+        <span class="msg-avatar"><img src="{{ row.peer.profile_photo.url }}" alt=""></span>
+        {% else %}
+        <span class="msg-avatar msg-avatar-sm">{% if row.peer %}{{ row.peer.username|first|upper }}{% else %}?{% endif %}</span>
+        {% endif %}
+        <div class="flex-grow-1 min-w-0">
+          <div class="d-flex justify-content-between gap-2"><strong class="small text-truncate">{{ row.peer.get_full_name|default:row.peer.username }}</strong><small class="text-muted text-nowrap">{% if row.latest_message %}{{ row.latest_message.created_at|date:"d M, H:i" }}{% else %}{{ row.conversation.created_at|date:"d M" }}{% endif %}</small></div>
+          <div class="d-flex justify-content-between align-items-center gap-2">
+            <small class="text-muted text-truncate">{% if row.latest_message %}{{ row.latest_message.content|truncatechars:80 }}{% else %}No messages yet{% endif %}</small>
+            {% if row.unread_count %}<span class="hk-badge hk-badge-green">{{ row.unread_count }} new</span>{% endif %}
+          </div>
+        </div>
+      </a>
+      {% empty %}<div class="px-2 py-2 text-muted small">No individual chats yet.</div>{% endfor %}
+    </div>
+    <div class="px-3 pt-2">
+      <h2 class="h6 mb-2 text-muted text-uppercase small fw-bold" style="letter-spacing:.08em">Group chats</h2>
+    </div>
+    <div class="px-2 pb-3">
+      {% for row in group_rows %}
+      <a class="msg-list-item" href="{% url 'messaging:detail' row.conversation.pk %}">
+        {% if row.conversation.group_picture %}
+        <span class="msg-avatar"><img src="{{ row.conversation.group_picture.url }}" alt=""></span>
+        {% else %}
+        <span class="msg-avatar msg-avatar-sm">G</span>
+        {% endif %}
+        <div class="flex-grow-1 min-w-0">
+          <div class="d-flex justify-content-between gap-2"><strong class="small text-truncate">{{ row.conversation.name|default:"Group conversation" }}</strong><small class="text-muted text-nowrap">{% if row.latest_message %}{{ row.latest_message.created_at|date:"d M, H:i" }}{% else %}{{ row.conversation.created_at|date:"d M" }}{% endif %}</small></div>
+          <div class="d-flex justify-content-between align-items-center gap-2">
+            <small class="text-muted text-truncate">{% if row.latest_message %}{{ row.latest_message.content|truncatechars:80 }}{% else %}Group · {{ row.members|length }} members{% endif %}</small>
+            {% if row.unread_count %}<span class="hk-badge hk-badge-green">{{ row.unread_count }} new</span>{% endif %}
+          </div>
+        </div>
+      </a>
+      {% empty %}<div class="px-2 py-2 text-muted small">No group chats yet.</div>{% endfor %}
+    </div>
+  </section>
+</section>
+{% endblock %}

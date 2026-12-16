@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Chat with {{ role_label }} | Hostel Kenya{% endblock %}
+{% block content %}
+<section class="container pt-4">
+  <a href="{% url 'messaging:inbox' %}" class="small fw-semibold text-decoration-none">← Messages</a>
+  <div class="my-3 reveal">
+    <span class="hk-eyebrow">New private conversation</span>
+    <h1 class="section-title mb-1">Chat with {{ role_label }}</h1>
+    <p class="text-muted mb-0">Only eligible accounts are shown.</p>
+  </div>
+  <form method="get" class="d-flex gap-2 mb-3 reveal" role="search">
+    <label class="visually-hidden" for="recipient-search">Search people</label>
+    <input id="recipient-search" class="form-control" type="search" name="q" value="{{ query }}"
+      placeholder="Search by name or username…">
+    <button class="btn btn-outline-primary px-3">Search</button>
+  </form>
+  <div class="row g-3">
+    {% for recipient in recipients %}
+    <div class="col-md-6 reveal">
+      <form class="card card-body h-100 d-flex flex-row align-items-center gap-3" method="post">
+        {% csrf_token %}
+        {% if recipient.profile_photo %}<span class="msg-avatar"><img src="{{ recipient.profile_photo.url }}" alt=""></span>{% else %}<span class="msg-avatar msg-avatar-sm">{{ recipient.username|first|upper }}</span>{% endif %}
+        <div class="flex-grow-1 min-w-0"><strong class="small">{{ recipient.get_full_name|default:recipient.username }}</strong>
+          <div class="small text-muted text-truncate">@{{ recipient.username }} · {{ recipient.get_messaging_role_display }}</div>
+        </div>
+        <input type="hidden" name="recipient_id" value="{{ recipient.pk }}">
+        <button class="btn btn-primary btn-sm">Open chat</button>
+      </form>
+    </div>
+    {% empty %}
+    <div class="col-12">
+      <div class="card hk-empty reveal">
+        <div class="hk-empty-icon">✉</div>
+        <h2 class="h6">No eligible {{ role_label|lower }} accounts found</h2>
+        <p class="mb-0 small">Recipients are limited to the people your account is allowed to contact.</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

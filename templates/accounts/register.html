@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Create account | Hostel Kenya{% endblock %}
+{% block content %}
+<section class="container pt-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-8 reveal">
+      <div class="card auth-card wide" style="margin-left:auto;margin-right:auto">
+        <div class="auth-head text-center">
+          <span class="brand-mark mx-auto mb-3" style="width:46px;height:46px;font-size:22px">H</span>
+          <h1 class="h4 mb-1">Create your account</h1>
+          <p class="text-muted small mb-0">Join as a student to book, or as a landlord to list hostels.</p>
+        </div>
+        <div class="auth-body">
+          <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="row">
+              {% for field in form %}
+              {% if field.name == "national_id" %}<div class="col-12 landlord-fields">
+                <h2 class="h5 mt-3">Landlord verification requirements</h2>
+                <p class="text-muted small">Landlord applicants must provide their National ID number, hostel name,
+                  county and location, property ownership or authorization details, and upload both an identity document
+                  and ownership/authorization document. Documents are private and available only to authorized
+                  administrators.</p>
+              </div>{% endif %}
+              <div
+                class="{% if field.name == 'password1' or field.name == 'password2' or field.name == 'ownership_information' or field.name == 'identity_document' or field.name == 'ownership_document' %}col-12{% else %}col-md-6{% endif %} form-field-{{ field.name }}">
+                {% include "includes/form_field.html" %}</div>
+              {% endfor %}
+            </div>
+            <button class="btn btn-primary w-100 mt-2">Register</button>
+          </form>
+          <p class="auth-alt">Already have an account? <a href="{% url 'accounts:login' %}">Login</a></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const role = document.getElementById("id_role");
+    const fields = document.querySelectorAll(".landlord-fields, .form-field-national_id, .form-field-hostel_name, .form-field-county, .form-field-location, .form-field-ownership_information, .form-field-identity_document, .form-field-ownership_document");
+    function updateLandlordFields() {
+      fields.forEach(function (field) {
+        field.hidden = !role || role.value !== "landlord";
+      });
+    }
+    if (role) {
+      role.addEventListener("change", updateLandlordFields);
+      updateLandlordFields();
+    }
+  });
+</script>
+{% endblock %}

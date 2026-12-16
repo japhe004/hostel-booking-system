@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Students | Hostel Kenya{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/admin-dashboard.css' %}">{% endblock %}
+{% block content %}
+<div class="admin-page-heading"><div><div class="eyebrow">USER MANAGEMENT</div><h1>Students</h1><p>Registered student accounts.</p></div><a class="btn btn-soft" href="{% url 'administration:dashboard' %}">Back to dashboard</a></div>
+<form class="admin-filter-form" method="get"><input class="form-control" type="search" name="q" value="{{ query }}" placeholder="Search name, username, email or phone"><button class="btn btn-primary">Search students</button></form>
+<section class="admin-list-card">
+  <div class="admin-list-header"><strong>{{ page_obj.paginator.count }} student{{ page_obj.paginator.count|pluralize }}</strong></div>
+  <div class="table-responsive"><table class="table admin-table align-middle mb-0"><thead><tr><th>STUDENT</th><th>EMAIL</th><th>PHONE</th><th>INSTITUTION</th><th>REGISTERED</th><th>ACCOUNT</th><th></th></tr></thead><tbody>
+  {% for student in page_obj %}<tr><td><strong>{{ student.get_full_name|default:student.username }}</strong><small class="table-subtext">{{ student.username }}</small></td><td>{{ student.email|default:"—" }}</td><td>{{ student.phone|default:"—" }}</td><td>{{ student.institution|default:"—" }}</td><td>{{ student.date_joined|date:"d M Y" }}</td><td>{% if student.is_suspended %}<span class="status-pill status-rejected">Suspended</span>{% else %}<span class="status-pill status-approved">Active</span>{% endif %}</td><td>
+    {% if student.is_suspended %}<form method="post" action="{% url 'administration:student_action' student.pk 'reactivate' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-success">Reactivate</button></form>{% else %}<form method="post" action="{% url 'administration:student_action' student.pk 'suspend' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Suspend</button></form>{% endif %}
+  </td></tr>
+  {% empty %}<tr><td class="table-empty" colspan="7">No student accounts found.</td></tr>{% endfor %}</tbody></table></div>
+  {% include "administration/includes/pagination.html" with page_obj=page_obj %}
+</section>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Financial Management | Hostel Kenya{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/admin-dashboard.css' %}">{% endblock %}
+{% block content %}
+<div class="admin-page-heading"><div><div class="eyebrow">FINANCIAL MANAGEMENT</div><h1>{% if category == "withdrawals" %}Withdrawal requests{% elif category == "balances" %}Landlord balances{% elif category == "commissions" %}Platform commissions{% else %}Payments{% endif %}</h1><p>Financial figures are calculated from recorded transactions.</p></div><a class="btn btn-soft" href="{% url 'administration:dashboard' %}">Back to dashboard</a></div>
+<div class="status-tabs">
+  <a class="{% if category == 'payments' %}active{% endif %}" href="?view=payments">Payments</a>
+  <a class="{% if category == 'commissions' %}active{% endif %}" href="?view=commissions">Commissions</a>
+  <a class="{% if category == 'balances' %}active{% endif %}" href="?view=balances">Landlord balances</a>
+  <a class="{% if category == 'withdrawals' %}active{% endif %}" href="?view=withdrawals">Withdrawals</a>
+</div>
+<section class="admin-list-card">
+  <div class="table-responsive">
+  {% if category == "withdrawals" %}
+    <table class="table admin-table align-middle mb-0"><thead><tr><th>LANDLORD</th><th>PHONE</th><th>AMOUNT</th><th>STATUS</th><th>REQUESTED</th><th>ACTIONS</th></tr></thead><tbody>
+      {% for withdrawal in page_obj %}
+        <tr><td>{{ withdrawal.landlord.get_full_name|default:withdrawal.landlord.username }}</td><td>{{ withdrawal.phone }}</td><td>KSh {{ withdrawal.amount }}</td><td><span class="status-pill status-{{ withdrawal.status }}">{{ withdrawal.get_status_display }}</span></td><td>{{ withdrawal.created_at|date:"d M Y, H:i" }}</td><td>
+          {% if withdrawal.status == "pending" %}
+            <form class="d-flex gap-1" method="post" action="{% url 'administration:withdrawal_action' withdrawal.pk 'approve' %}">{% csrf_token %}<button class="btn btn-sm btn-success">Approve</button></form>
+            <form class="d-flex gap-1 mt-1" method="post" action="{% url 'administration:withdrawal_action' withdrawal.pk 'reject' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Reject</button></form>
+          {% else %}—{% endif %}
+        </td></tr>
+      {% empty %}<tr><td colspan="6" class="table-empty">No withdrawal requests.</td></tr>{% endfor %}
+    </tbody></table>
+  {% elif category == "balances" %}
+    <table class="table admin-table align-middle mb-0"><thead><tr><th>LANDLORD</th><th>SUCCESSFUL BOOKINGS</th><th>EARNED AFTER COMMISSION</th><th>WITHDRAWN</th><th>AVAILABLE BALANCE</th></tr></thead><tbody>
+      {% for landlord in page_obj %}
+        <tr><td>{{ landlord.get_full_name|default:landlord.username }}</td><td>{{ landlord.successful_payment_count|default:0 }}</td><td>KSh {{ landlord.total_earned|default:0|floatformat:2 }}</td><td>KSh {{ landlord.withdrawn_amount|default:0|floatformat:2 }}</td><td class="amount-cell">KSh {{ landlord.available_balance|default:0|floatformat:2 }}</td></tr>
+      {% empty %}<tr><td colspan="5" class="table-empty">No approved landlords.</td></tr>{% endfor %}
+    </tbody></table>
+  {% else %}
+    <table class="table admin-table align-middle mb-0"><thead><tr><th>RECEIPT</th><th>BOOKING</th><th>STUDENT</th><th>LANDLORD</th><th>AMOUNT</th>{% if category == "commissions" %}<th>COMMISSION</th><th>LANDLORD NET</th>{% endif %}<th>PAID</th></tr></thead><tbody>
+      {% for payment in page_obj %}
+        <tr><td class="reference-cell">{{ payment.mpesa_receipt|default:"Receipt unavailable" }}</td><td>{{ payment.booking.reference }}</td><td>{{ payment.student.username }}</td><td>{{ payment.landlord.username }}</td><td>KSh {{ payment.amount|floatformat:2 }}</td>{% if category == "commissions" %}<td>KSh {{ payment.commission|floatformat:2 }}</td><td>KSh {{ payment.landlord_entitlement|floatformat:2 }}</td>{% endif %}<td>{{ payment.paid_at|date:"d M Y, H:i"|default:"—" }}</td></tr>
+      {% empty %}<tr><td colspan="8" class="table-empty">No successful payments recorded yet.</td></tr>{% endfor %}
+    </tbody></table>
+  {% endif %}
+  </div>
+  {% include "administration/includes/pagination.html" with page_obj=page_obj %}
+</section>
+{% endblock %}

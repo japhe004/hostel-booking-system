@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ conversation.name|default:"Conversation" }} | Hostel Kenya{% endblock %}
+{% block content %}
+<section class="container pt-4">
+  <a href="{% url 'messaging:inbox' %}" class="small fw-semibold text-decoration-none">← Messages</a>
+
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 my-3 reveal">
+    <div class="d-flex align-items-center gap-3 min-w-0">
+      {% if conversation.conversation_type == "group" and conversation.group_picture %}
+      <span class="msg-avatar"><img src="{{ conversation.group_picture.url }}" alt=""></span>
+      {% else %}
+      <span class="msg-avatar">{% if conversation.conversation_type == "group" %}G{% else %}✉{% endif %}</span>
+      {% endif %}
+      <div class="min-w-0">
+        <p class="hk-chip mb-1 d-inline-block">{% if conversation.conversation_type == "group" %}Group chat{% else %}Private chat{% endif %}</p>
+        <h1 class="h4 mb-0 text-truncate">{% if conversation.name %}{{ conversation.name }}{% else %}{% for member in members %}{% if member.user_id != user.pk %}{{ member.user.get_full_name|default:member.user.username }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}{% endif %}</h1>
+      </div>
+    </div>
+    {% if unread_count %}<span class="hk-badge hk-badge-green">{{ unread_count }} unread</span>{% endif %}
+  </div>
+
+  {% if conversation.conversation_type == "group" %}
+  <section class="card mb-3 reveal">
+    <div class="card-header d-flex justify-content-between align-items-center"><strong>Group information</strong><span
+        class="text-muted small">{{ members|length }} members</span></div>
+    <div class="card-body border-bottom small text-muted">Created {% if conversation.created_by %}by {{ conversation.created_by.get_full_name|default:conversation.created_by.username }} {% endif %}on {{ conversation.created_at|date:"d M Y, H:i" }}.</div>
+    {% if conversation.description %}<div class="card-body border-bottom">{{ conversation.description|linebreaksbr }}
+    </div>{% endif %}
+    <div class="list-group list-group-flush">
+      {% for member in members %}
+      <div class="list-group-item d-flex align-items-center gap-3">
+        {% if member.user.profile_photo %}<span class="msg-avatar msg-avatar-sm"><img
+            src="{{ member.user.profile_photo.url }}" alt=""></span>
+        {% else %}<span class="msg-avatar msg-avatar-sm">{{ member.user.username|first|upper }}</span>{% endif %}
+        <div class="flex-grow-1 min-w-0"><strong class="small">{{ member.user.get_full_name|default:member.user.username }}</strong>{% if member.user_id == user.pk %}<span class="small text-muted"> (you)</span>{% endif %}<div class="small text-muted">{{ member.user.get_messaging_role_display }}</div>
+        </div>
+        {% if member.role == "admin" %}<span class="hk-chip">Group manager</span>{% endif %}
+        {% if current_membership.role == "admin" or conversation.created_by_id == user.pk %}{% if member.user_id != user.pk %}<form method="post" action="{% url 'messaging:manage_group_members' conversation.pk 'remove' %}" onsubmit="return confirm('Remove this participant from the group?');" class="m-0">{% csrf_token %}<input type="hidden" name="user_id" value="{{ member.user_id }}"><button class="btn btn-sm btn-outline-danger">Remove</button></form>{% endif %}{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% if current_membership.role == "admin" or conversation.created_by_id == user.pk %}{% if eligible_users %}
+    <div class="card-body border-top">
+      <h2 class="h6">Add participants</h2>
+      <form method="get" class="d-flex gap-2 mb-3" role="search"><label class="visually-hidden"
+          for="group-member-search">Search eligible participants</label><input id="group-member-search"
+          class="form-control" type="search" name="q" value="{{ member_query }}"
+          placeholder="Search eligible participants"><button class="btn btn-outline-dark">Search</button></form>
+      <form method="post" action="{% url 'messaging:manage_group_members' conversation.pk 'add' %}">{% csrf_token %}
+        <div class="row row-cols-1 row-cols-md-2 g-2 mb-3">
+          {% for participant in eligible_users %}
+          <label class="col d-flex gap-2 align-items-center"><input class="form-check-input" type="checkbox" name="user_ids" value="{{ participant.pk }}"><span class="small">{{ participant.get_full_name|default:participant.username }} <small class="text-muted">({{ participant.get_messaging_role_display }})</small></span></label>
+          {% endfor %}
+        </div>
+        <button class="btn btn-primary btn-sm">Add selected</button>
+      </form>
+    </div>
+    {% endif %}{% endif %}
+    <div class="card-body border-top">
+      <form method="post" action="{% url 'messaging:leave_group' conversation.pk %}"
+        onsubmit="return confirm('Leave this group?');" class="m-0">{% csrf_token %}<button
+          class="btn btn-sm btn-outline-dark">Leave group</button></form>
+    </div>
+  </section>
+  {% else %}
+  <section class="card mb-3 reveal">
+    <div class="card-body">
+      <h2 class="h6">Participants</h2>
+      <div class="d-flex flex-wrap gap-2">{% for member in members %}<span class="hk-chip">{{ member.user.get_full_name|default:member.user.username }}{% if member.user_id == user.pk %} (you){% endif %}</span>{% endfor %}</div>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- Chat thread -->
+  <div class="card chat-panel mb-3 reveal">
+    <div class="card-header d-flex justify-content-between align-items-center"><strong>Conversation</strong><span class="text-muted small">{% if messages %}{{ messages|length }} message{{ messages|length|pluralize }}{% else %}Ready when you are{% endif %}</span></div>
+    <div class="chat-scroll" id="chat-messages" aria-live="polite"
+      data-conversation-id="{{ conversation.pk }}"
+      data-current-user-id="{{ user.pk }}"
+      data-last-message-id="{{ last_message_id }}"
+      data-max-length="{{ message_max_length }}">
+      {% for message in messages %}
+      <article
+        class="chat-bubble {% if message.sender_id == user.pk %}chat-bubble-me{% else %}chat-bubble-them{% endif %}">
+        {% if message.sender_id != user.pk %}<div class="fw-bold small">{{ message.sender.get_full_name|default:message.sender.username }}</div>{% endif %}
+        <div>{{ message.content }}</div>
+        <div class="chat-meta">{{ message.created_at|date:"d M Y, H:i" }}</div>
+      </article>
+      {% empty %}
+      <div class="hk-empty m-auto">
+        <div class="hk-empty-icon">✉</div>
+        <h2 class="h6">No messages yet</h2>
+        <p class="mb-0 small">This conversation is ready — say hello.</p>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="chat-composer">
+      <form id="composer-form" method="post" action="{% url 'messaging:send_message' conversation.pk %}">
+        {% csrf_token %}
+        <label class="form-label visually-hidden" for="message-body">Message</label>
+        <textarea id="message-body" class="form-control" rows="2" name="content" maxlength="{{ message_max_length }}" placeholder="Type a message…"></textarea>
+        <div class="d-flex justify-content-between align-items-center mt-2">
+          <small class="text-muted" id="composer-hint">Enter to send · Shift+Enter for a new line</small>
+          <button class="btn btn-primary" type="submit" id="send-btn">Send</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {% if conversation.conversation_type == "group" %}
+  <section class="card reveal">
+    <div class="card-header"><strong>Group history</strong></div>
+    <div class="list-group list-group-flush">{% for event in membership_events %}<div class="list-group-item small">
+        <strong>{{ event.get_action_display }}</strong>{% if event.member %}: {{ event.member.get_full_name|default:event.member.username }}{% endif %}{% if event.actor %} · by {{ event.actor.get_full_name|default:event.actor.username }}{% endif %}<span class="text-muted"> · {{ event.created_at|date:"d M Y, H:i" }}</span></div>{% empty %}<div class="list-group-item text-muted">No
+        membership history recorded.</div>{% endfor %}</div>
+  </section>
+  {% endif %}
+</section>
+{% endblock %}
+{% block extra_body %}
+<script src="{% static 'js/messaging.js' %}" defer></script>
+{% endblock %}

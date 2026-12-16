@@ -1,0 +1,20 @@
+{
+    "name": "year3(-acmp350)",
+    "version": "1.0.0",
+    "description": "```powershell\r python -m pip install -r requirements.txt\r python manage.py migrate\r python manage.py createsuperuser\r python manage.py runserver\r ```",
+    "main": "index.js",
+    "scripts": {
+        "build": "esbuild frontend/messaging.js --bundle --outdir=static/js --entry-names=messaging.bundle --format=esm --loader:.wasm=file --asset-names=[name]"
+    },
+    "keywords": [],
+    "author": "",
+    "license": "ISC",
+    "type": "commonjs",
+    "dependencies": {
+        "@matrix-org/matrix-sdk-crypto-wasm": "^18.9.2",
+        "matrix-js-sdk": "^45.2.0"
+    },
+    "devDependencies": {
+        "esbuild": "^0.28.2"
+    }
+}

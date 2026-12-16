@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Bookings | Hostel Kenya{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/admin-dashboard.css' %}">{% endblock %}
+{% block content %}
+<div class="admin-page-heading"><div><div class="eyebrow">BOOKING MANAGEMENT</div><h1>Bookings</h1><p>Review reservations, cancellations and disputes.</p></div><a class="btn btn-soft" href="{% url 'administration:dashboard' %}">Back to dashboard</a></div>
+<form class="admin-filter-form" method="get"><input class="form-control" type="search" name="q" value="{{ query }}" placeholder="Search booking ref, student, hostel or landlord"><select class="form-select" name="status"><option value="">All statuses</option>{% for value,label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button class="btn btn-primary">Filter bookings</button></form>
+<section class="admin-list-card"><div class="admin-list-header"><strong>{{ page_obj.paginator.count }} booking{{ page_obj.paginator.count|pluralize }}</strong></div>
+<div class="table-responsive"><table class="table admin-table align-middle mb-0"><thead><tr><th>REFERENCE</th><th>STUDENT</th><th>HOSTEL / LANDLORD</th><th>CHECK-IN</th><th>STATUS</th><th>AMOUNT</th><th>CREATED</th></tr></thead><tbody>
+{% for booking in page_obj %}<tr><td class="reference-cell">{{ booking.reference }}</td><td>{{ booking.student.get_full_name|default:booking.student.username }}</td><td>{{ booking.hostel.name }}<small class="table-subtext">{{ booking.hostel.landlord.username }}</small></td><td>{{ booking.check_in_date|date:"d M Y" }}</td><td><span class="status-pill status-{{ booking.status }}">{{ booking.get_status_display }}</span></td><td>KSh {{ booking.amount }}</td><td>{{ booking.created_at|date:"d M Y" }}</td></tr>
+{% empty %}<tr><td class="table-empty" colspan="7">No bookings found.</td></tr>{% endfor %}</tbody></table></div>
+{% include "administration/includes/pagination.html" with page_obj=page_obj %}
+</section>
+{% endblock %}

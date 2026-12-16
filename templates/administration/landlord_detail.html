@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags static %}
+{% block title %}Review landlord | Hostel Kenya{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/admin-dashboard.css' %}">{% endblock %}
+{% block content %}
+<div class="admin-page-heading">
+  <div><div class="eyebrow">LANDLORD APPLICATION / REVIEW</div><h1>{{ application.applicant.get_full_name|default:application.applicant.username }}</h1><p>Submitted {{ application.submitted_at|date:"d M Y, H:i" }} · <span class="status-pill status-{{ application.applicant.landlord_status }}">{{ application.applicant.get_landlord_status_display }}</span></p></div>
+  <a class="btn btn-soft" href="{% url 'administration:review_landlords' %}">Back to applications</a>
+  <form method="post" action="{% url 'messaging:contact_landlord_as_admin' application.applicant_id %}">
+    {% csrf_token %}
+    <button class="btn btn-soft">Message applicant</button>
+  </form>
+</div>
+<div class="admin-detail-grid">
+  <section class="admin-list-card">
+    <h2 class="detail-section-title">Applicant information</h2>
+    <dl class="detail-grid">
+      <dt>Full name</dt><dd>{{ application.applicant.get_full_name|default:application.applicant.username }}</dd>
+      <dt>Username</dt><dd>{{ application.applicant.username }}</dd>
+      <dt>Email</dt><dd>{{ application.applicant.email|default:"Not provided" }}</dd>
+      <dt>Phone</dt><dd>{{ application.applicant.phone|default:"Not provided" }}</dd>
+      <dt>National ID number</dt><dd>{{ application.national_id|default:"Not provided" }}</dd>
+      <dt>Hostel name</dt><dd>{{ application.hostel_name|default:"Not provided" }}</dd>
+      <dt>County</dt><dd>{{ application.county|default:"Not provided" }}</dd>
+      <dt>Location</dt><dd>{{ application.location|default:"Not provided" }}</dd>
+      <dt>Ownership information</dt><dd>{{ application.ownership_information|linebreaksbr|default:"Not provided" }}</dd>
+    </dl>
+  </section>
+  <section class="admin-list-card">
+    <h2 class="detail-section-title">Verification documents</h2>
+    <div class="document-row"><div><strong>Identity document</strong><small>{% if application.identity_document %}Private file · administrator access only{% else %}Not uploaded{% endif %}</small></div>
+      {% if application.identity_document %}<a class="btn btn-sm btn-outline-primary" href="{% url 'administration:landlord_document' application.applicant_id 'identity_document' %}">Secure download</a>{% endif %}
+    </div>
+    <div class="document-row"><div><strong>Ownership / authorization document</strong><small>{% if application.ownership_document %}Private file · administrator access only{% else %}Not uploaded{% endif %}</small></div>
+      {% if application.ownership_document %}<a class="btn btn-sm btn-outline-primary" href="{% url 'administration:landlord_document' application.applicant_id 'ownership_document' %}">Secure download</a>{% endif %}
+    </div>
+    {% if application.rejection_reason %}<div class="alert alert-danger mt-3"><strong>Previous rejection reason</strong><br>{{ application.rejection_reason }}</div>{% endif %}
+    {% if application.information_request %}<div class="alert alert-warning mt-3"><strong>Information requested</strong><br>{{ application.information_request }}</div>{% endif %}
+    <hr>
+    <h2 class="detail-section-title">Review decision</h2>
+    <p class="text-muted">Choose “Dismiss landlord request” to reject this application. A reason is required and will be sent to the applicant.</p>
+    <form method="post" class="review-form" data-review-form>
+      {% csrf_token %}
+      {{ form|crispy }}
+      <button class="btn btn-primary">Submit decision</button>
+    </form>
+  </section>
+</div>
+<section class="admin-list-card mt-4">
+  <h2 class="detail-section-title">Application history</h2>
+  <div class="history-list">
+    {% for event in application.history.all %}
+      <div class="history-item"><span class="history-dot"></span><div><strong>{{ event.get_status_display|default:event.status }}</strong><small>{{ event.created_at|date:"d M Y, H:i" }}{% if event.actor %} · {{ event.actor.get_full_name|default:event.actor.username }}{% endif %}</small>{% if event.note %}<p>{{ event.note }}</p>{% endif %}</div></div>
+    {% empty %}<p class="text-muted">No review history is available.</p>{% endfor %}
+  </div>
+</section>
+<section class="admin-list-card mt-4">
+  <h2 class="detail-section-title">Landlord account actions</h2>
+  <p class="text-muted">Suspend access to remove a landlord and their listings from public view while retaining records. Permanent deletion is irreversible and is blocked when protected booking, payment, withdrawal or message records exist.</p>
+  <div class="d-flex flex-wrap gap-2">
+    {% if application.applicant.landlord_status != "suspended" %}
+      <form method="post" action="{% url 'administration:landlord_status' application.applicant_id 'suspended' %}" onsubmit="return window.confirm('Suspend this landlord and hide their listings from public view?');">
+        {% csrf_token %}
+        <input type="hidden" name="note" value="Access suspended by an administrator.">
+        <button class="btn btn-outline-warning">Suspend landlord access</button>
+      </form>
+    {% endif %}
+    <form method="post" action="{% url 'administration:delete_landlord' application.applicant_id %}" onsubmit="return window.confirm('Permanently delete this landlord account and unprotected linked data? This cannot be undone.');">
+      {% csrf_token %}
+      <button class="btn btn-danger">Permanently delete landlord</button>
+    </form>
+  </div>
+</section>
+<script>
+document.querySelectorAll("[data-review-form]").forEach(function (form) {
+  form.addEventListener("submit", function (event) {
+    if (!window.confirm("Submit this landlord application decision?")) event.preventDefault();
+  });
+});
+</script>
+{% endblock %}

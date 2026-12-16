@@ -1,0 +1,14 @@
+Not Found: /hostels/4/
+Not Found: /messages/9/
+Not Found: /messages/9/
+Service Unavailable: /messages/9/
+Service Unavailable: /messages/
+Not Found: /messages/9/
+Not Found: /messages/9/
+LOADED accounts.tests
+LOADED properties.tests
+LOADED bookings.tests
+LOADED payments.tests
+LOADED messaging.tests
+LOADED administration.tests
+DONE ran=44 failures=1 errors=25

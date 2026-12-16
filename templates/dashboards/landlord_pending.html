@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Landlord application | Hostel Kenya{% endblock %}
+{% block content %}
+<section class="container">
+  <div class="auth-card reveal" style="max-width:640px">
+    <div class="card text-center">
+      <div class="auth-body">
+        {% if user.landlord_status == "pending" %}
+        <div class="hk-feature-icon mx-auto mb-3">◷</div>
+        <h1 class="h4">Welcome to Hostel Kenya!</h1>
+        <p class="text-muted">We're glad to have you. Please wait for admin approval before you can manage hostels or
+          bookings.</p>
+        {% if application %}<p class="small text-muted">Application submitted {{ application.submitted_at|date:"d M Y" }}.</p>{% endif %}
+        {% elif user.landlord_status == "information_requested" %}
+        <div class="hk-feature-icon mx-auto mb-3">✎</div>
+        <h1 class="h4">More information is needed</h1>
+        <p class="text-muted">{{ application.information_request|default:"Please provide the additional information requested by the administrator." }}</p>
+        <a class="btn btn-primary" href="{% url 'accounts:landlord_application' %}">Update application</a>
+        {% elif user.landlord_status == "rejected" %}
+        <div class="hk-feature-icon mx-auto mb-3">✕</div>
+        <h1 class="h4">Landlord application not approved</h1>
+        <p class="text-muted">{{ application.rejection_reason|default:"Your landlord account has not been approved. Please contact support if you need more information." }}</p>
+        {% else %}
+        <div class="hk-feature-icon mx-auto mb-3">◷</div>
+        <h1 class="h4">Landlord account unavailable</h1>
+        <p class="text-muted">Your landlord access is currently suspended. Please contact support.</p>
+        {% endif %}
+        <hr class="divider">
+        <form method="post" action="{% url 'messaging:contact_administrators' %}" class="mt-1">
+          {% csrf_token %}
+          <button class="btn btn-outline-primary">✉ Message administrators</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Landlord Dashboard | Hostel Kenya{% endblock %}
+{% block content %}
+<section class="container pt-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4 reveal">
+    <div>
+      <span class="hk-eyebrow">Landlord dashboard</span>
+      <h1 class="section-title mb-1">Welcome, {{ user.first_name|default:user.username }}</h1>
+      <p class="text-muted mb-0">Your properties, bookings and payout requests.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-primary" href="{% url 'manage_hostels' %}">Manage listings</a>
+      <a class="btn btn-primary" href="{% url 'create_hostel' %}">+ Add hostel</a>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3 reveal">
+      <div class="card stat-card">
+        <div class="stat-heading"><span>Hostels</span><span class="stat-icon">⌂</span></div>
+        <div class="stat-value">{{ hostels.count }}</div><a class="stat-foot text-decoration-none"
+          href="{% url 'manage_hostels' %}">Manage listings →</a>
+      </div>
+    </div>
+    <div class="col-6 col-md-3 reveal">
+      <div class="card stat-card">
+        <div class="stat-heading"><span>Bookings</span><span class="stat-icon">▦</span></div>
+        <div class="stat-value">{{ bookings.count }}</div>
+        <div class="stat-foot">{{ confirmed_bookings }} confirmed</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3 reveal">
+      <div class="card stat-card">
+        <div class="stat-heading"><span>Withdrawal requests</span><span class="stat-icon">⇧</span></div>
+        <div class="stat-value">{{ withdrawals.count }}</div>
+        <div class="stat-foot">{{ pending_withdrawals }} pending</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3 reveal">
+      <div class="card stat-card">
+        <div class="stat-heading"><span>Published</span><span class="stat-icon">✓</span></div>
+        <div class="stat-value">{{ published_count }}</div>
+        <div class="stat-foot">Live on the platform</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb-4 reveal">
+    <div class="card-header"><strong>Booking requests</strong></div>
+    <div class="table-responsive">
+      <table class="table hk-table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>REFERENCE</th>
+            <th>STUDENT</th>
+            <th>HOSTEL</th>
+            <th>CHECK-IN</th>
+            <th>STATUS</th>
+            <th>AMOUNT</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for booking in bookings %}
+          <tr>
+            <td class="fw-bold">{{ booking.reference }}</td>
+            <td>{{ booking.student.get_full_name|default:booking.student.username }}</td>
+            <td>{{ booking.hostel.name }}</td>
+            <td>{{ booking.check_in_date|date:"d M Y" }}</td>
+            <td><span
+                class="hk-badge {% if booking.status == 'confirmed' or booking.status == 'checked_in' or booking.status == 'completed' %}hk-badge-green{% elif booking.status == 'payment_failed' or booking.status == 'cancelled' or booking.status == 'disputed' %}hk-badge-danger{% elif booking.status == 'pending_payment' or booking.status == 'payment_processing' or booking.status == 'awaiting_checkin' %}hk-badge-warn{% else %}hk-badge-muted{% endif %}">{{ booking.get_status_display }}</span></td>
+            <td class="fw-bold">KSh {{ booking.amount|floatformat:0 }}</td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6">
+              <div class="hk-empty py-4">
+                <div class="hk-empty-icon">▦</div>
+                <h3 class="h6">No bookings yet</h3>
+                <p class="mb-0 small">Students who book your rooms will appear here.</p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card reveal">
+    <div class="card-header"><strong>Property approval status</strong></div>
+    <div class="table-responsive">
+      <table class="table hk-table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>HOSTEL</th>
+            <th>LOCATION</th>
+            <th>ROOMS</th>
+            <th>STATUS</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for hostel in hostels %}
+          <tr>
+            <td class="fw-bold">{{ hostel.name }}</td>
+            <td>{{ hostel.town }}, {{ hostel.county }}</td>
+            <td>{{ hostel.rooms.count }}</td>
+            <td><span
+                class="hk-badge {% if hostel.verification_status == 'approved' %}hk-badge-green{% elif hostel.verification_status == 'pending' or hostel.verification_status == 'information_requested' %}hk-badge-warn{% else %}hk-badge-danger{% endif %}">{{ hostel.get_verification_status_display }}</span></td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="4" class="text-muted text-center py-4">No hostels submitted yet.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

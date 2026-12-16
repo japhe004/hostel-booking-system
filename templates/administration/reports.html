@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Property Reports | Hostel Kenya{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/admin-dashboard.css' %}">{% endblock %}
+{% block content %}
+<div class="admin-page-heading"><div><div class="eyebrow">COMMUNICATION / SAFETY</div><h1>Property reports</h1><p>Review student reports about published hostel listings.</p></div><a class="btn btn-outline-primary" href="{% url 'administration:dashboard' %}">Back to dashboard</a></div>
+<section class="admin-list-card">{% for report in page_obj %}
+  <article class="review-record">
+    <div class="record-heading"><div><strong>{{ report.hostel.name }} · {{ report.reason }}</strong><small>Reported by {{ report.reporter.username }} · {{ report.created_at|date:"d M Y, H:i" }}</small></div><span class="status-pill status-{{ report.status }}">{{ report.get_status_display }}</span></div>
+    <p>{{ report.description }}</p>
+    <form method="post" action="{% url 'administration:review_report' report.pk %}" class="row g-2 align-items-end">{% csrf_token %}
+      <div class="col-md-3"><label class="form-label">Status</label><select class="form-select" name="status"><option value="open" {% if report.status == "open" %}selected{% endif %}>Open</option><option value="reviewed" {% if report.status == "reviewed" %}selected{% endif %}>Reviewed</option><option value="resolved" {% if report.status == "resolved" %}selected{% endif %}>Resolved</option></select></div>
+      <div class="col-md-7"><label class="form-label">Admin note</label><textarea class="form-control" rows="2" name="admin_note">{{ report.admin_note }}</textarea></div>
+      <div class="col-md-2"><button class="btn btn-primary w-100">Save</button></div>
+    </form>
+  </article>
+{% empty %}<div class="queue-empty">No property reports have been filed.</div>{% endfor %}
+{% include "administration/includes/pagination.html" with page_obj=page_obj %}
+</section>
+{% endblock %}

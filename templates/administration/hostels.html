@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Hostel Review | Hostel Kenya{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/admin-dashboard.css' %}">{% endblock %}
+{% block content %}
+<div class="admin-page-heading">
+  <div><div class="eyebrow">PROPERTY MANAGEMENT</div><h1>Hostel listings</h1><p>Landlord approval and hostel approval are separate review steps.</p></div>
+  <a class="btn btn-soft" href="{% url 'administration:dashboard' %}">Back to dashboard</a>
+</div>
+<form class="admin-filter-form" method="get">
+  <input class="form-control" type="search" name="q" value="{{ query }}" placeholder="Search hostel, town, county or landlord">
+  <select class="form-select" name="status"><option value="">All statuses</option>{% for value, label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  <button class="btn btn-primary">Filter listings</button>
+</form>
+<section class="admin-list-card">
+  <div class="admin-list-header"><strong>{{ page_obj.paginator.count }} listing{{ page_obj.paginator.count|pluralize }}</strong><span>Review details and photos before approving publication.</span></div>
+  <div class="table-responsive"><table class="table admin-table align-middle mb-0">
+    <thead><tr><th>HOSTEL</th><th>LANDLORD</th><th>LOCATION</th><th>ROOMS</th><th>SUBMITTED</th><th>STATUS</th><th></th></tr></thead>
+    <tbody>{% for hostel in page_obj %}
+      <tr>
+        <td><strong>{{ hostel.name }}</strong></td>
+        <td>{{ hostel.landlord.get_full_name|default:hostel.landlord.username }}<small class="table-subtext">{{ hostel.landlord.get_landlord_status_display }}</small></td>
+        <td>{{ hostel.town }}, {{ hostel.county }}</td>
+        <td>{{ hostel.rooms.count }}</td>
+        <td>{{ hostel.created_at|date:"d M Y" }}</td>
+        <td><span class="status-pill status-{{ hostel.verification_status }}">{{ hostel.get_verification_status_display }}</span></td>
+        <td><a class="btn btn-sm btn-outline-primary" href="{% url 'administration:hostel_detail' hostel.pk %}">Inspect listing</a></td>
+      </tr>
+    {% empty %}<tr><td class="table-empty" colspan="7">No hostel listings match these filters.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% include "administration/includes/pagination.html" with page_obj=page_obj %}
+</section>
+{% endblock %}

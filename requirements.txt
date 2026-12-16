@@ -1,0 +1,11 @@
+Django==5.2.20
+django-environ
+Pillow
+django-crispy-forms
+crispy-bootstrap5
+djangorestframework
+channels
+channels-redis
+celery
+redis
+requests

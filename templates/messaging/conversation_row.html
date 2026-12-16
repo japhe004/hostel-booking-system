@@ -1,0 +1,15 @@
+<a class="list-group-item list-group-item-action px-3 py-3 border-bottom" href="{% url 'messaging:detail' row.conversation.pk %}">
+  <div class="d-flex align-items-center gap-3">
+    {% if row.conversation.conversation_type == "group" and row.conversation.group_picture %}
+      <img class="rounded-circle object-fit-cover" src="{{ row.conversation.group_picture.url }}" alt="" width="48" height="48">
+    {% elif row.peer and row.peer.profile_photo %}
+      <img class="rounded-circle object-fit-cover" src="{{ row.peer.profile_photo.url }}" alt="" width="48" height="48">
+    {% else %}
+      <span class="rounded-circle bg-primary-subtle text-primary d-inline-flex align-items-center justify-content-center fw-bold" style="width:48px;height:48px">{% if row.conversation.conversation_type == "group" %}G{% elif row.peer %}{{ row.peer.username|first|upper }}{% else %}?{% endif %}</span>
+    {% endif %}
+    <div class="flex-grow-1 min-w-0">
+      <div class="d-flex flex-wrap justify-content-between gap-2"><strong>{% if row.conversation.name %}{{ row.conversation.name }}{% elif row.conversation.conversation_type == "group" %}Group conversation{% else %}{{ row.peer.get_full_name|default:row.peer.username }}{% endif %}</strong><small class="text-muted">{% if row.latest_message %}{{ row.latest_message.created_at|date:"d M, H:i" }}{% else %}{{ row.conversation.created_at|date:"d M, H:i" }}{% endif %}</small></div>
+      <div class="d-flex justify-content-between align-items-center gap-2"><small class="text-muted">{% if row.conversation.conversation_type == "group" %}Group · {{ row.members|length }} members{% else %}{{ row.peer.get_messaging_role_display }}{% endif %}{% if row.latest_message %} · {{ row.latest_message.content|truncatechars:80 }}{% else %} · No messages yet{% endif %}</small>{% if row.unread_count %}<span class="badge rounded-pill text-bg-primary">{{ row.unread_count }} unread</span>{% endif %}</div>
+    </div>
+  </div>
+</a>

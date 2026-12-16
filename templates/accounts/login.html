@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+{% block title %}Login | Hostel Kenya{% endblock %}
+{% block content %}
+<section class="container">
+  <div class="auth-card reveal">
+    <div class="card">
+      <div class="auth-head text-center">
+        <span class="brand-mark mx-auto mb-3" style="width:46px;height:46px;font-size:22px">H</span>
+        <h1 class="h4 mb-1">Welcome back</h1>
+        <p class="text-muted small mb-0">Sign in to book hostels and manage your account.</p>
+      </div>
+      <div class="auth-body">
+        {% if form.errors %}<div class="alert alert-danger py-2 small">Please correct the errors below.</div>{% endif %}
+        <form method="post">
+          {% csrf_token %}
+          {{ form|crispy }}
+          <button class="btn btn-primary w-100 mt-2">Login</button>
+        </form>
+        <div class="d-flex justify-content-between mt-3 small">
+          <a href="{% url 'accounts:password_reset' %}">Forgot password?</a>
+          <a href="{% url 'accounts:register' %}">Create an account</a>
+        </div>
+      </div>
+    </div>
+    <p class="auth-alt">New to Hostel Kenya? <a href="{% url 'accounts:register' %}">Join free</a></p>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,329 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Admin Dashboard | Hostel Kenya{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/admin-dashboard.css' %}">{% endblock %}
+{% block content %}
+<div class="admin-shell">
+  <aside class="admin-sidebar">
+    <a class="admin-brand" href="{% url 'administration:dashboard' %}">
+      <span class="brand-mark">H</span>
+      <span>Hostel<span class="brand-accent">Kenya</span><small>ADMINISTRATION</small></span>
+    </a>
+    <div class="sidebar-label">OVERVIEW</div>
+    <a class="sidebar-link active" href="{% url 'administration:dashboard' %}"><span
+        class="sidebar-icon">▦</span>Dashboard</a>
+    <div class="sidebar-label sidebar-label-lower">USER MANAGEMENT</div>
+    <a class="sidebar-link" href="{% url 'administration:students' %}"><span class="sidebar-icon">♙</span>Students</a>
+    <a class="sidebar-link" href="{% url 'administration:review_landlords' %}"><span
+        class="sidebar-icon">♧</span>Landlords</a>
+    <a class="sidebar-link" href="{% url 'administration:review_landlords' %}?status=pending"><span
+        class="sidebar-icon">◷</span>Landlord applications{% if pending_landlords %}<span class="sidebar-count">{{ pending_landlords }}</span>{% endif %}</a>
+    <div class="sidebar-label sidebar-label-lower">PROPERTY MANAGEMENT</div>
+    <a class="sidebar-link" href="{% url 'administration:review_hostels' %}"><span class="sidebar-icon">⌂</span>All
+      hostels</a>
+    <a class="sidebar-link" href="{% url 'administration:review_hostels' %}?status=pending"><span
+        class="sidebar-icon">◷</span>Pending approvals{% if pending_hostels %}<span class="sidebar-count">{{ pending_hostels }}</span>{% endif %}</a>
+    <a class="sidebar-link" href="{% url 'administration:review_hostels' %}?status=approved"><span
+        class="sidebar-icon">✓</span>Approved hostels</a>
+    <div class="sidebar-label sidebar-label-lower">BOOKING MANAGEMENT</div>
+    <a class="sidebar-link" href="{% url 'administration:bookings' %}"><span class="sidebar-icon">▣</span>All
+      bookings</a>
+    <a class="sidebar-link" href="{% url 'administration:bookings' %}?status=confirmed"><span
+        class="sidebar-icon">✓</span>Confirmed bookings</a>
+    <a class="sidebar-link" href="{% url 'administration:bookings' %}?status=cancelled"><span
+        class="sidebar-icon">×</span>Cancelled bookings</a>
+    <div class="sidebar-label sidebar-label-lower">FINANCIAL MANAGEMENT</div>
+    <a class="sidebar-link" href="{% url 'administration:financials' %}?view=payments"><span
+        class="sidebar-icon">KSh</span>Payments</a>
+    <a class="sidebar-link" href="{% url 'administration:financials' %}?view=commissions"><span
+        class="sidebar-icon">%</span>Commissions</a>
+    <a class="sidebar-link" href="{% url 'administration:financials' %}?view=balances"><span
+        class="sidebar-icon">◉</span>Landlord balances</a>
+    <a class="sidebar-link" href="{% url 'administration:financials' %}?view=withdrawals"><span
+        class="sidebar-icon">⇧</span>Withdrawal requests{% if pending_withdrawals %}<span class="sidebar-count">{{ pending_withdrawals }}</span>{% endif %}</a>
+    <div class="sidebar-label sidebar-label-lower">COMMUNICATION</div>
+    <a class="sidebar-link" href="{% url 'administration:reports' %}"><span class="sidebar-icon">⚑</span>Reports{% if open_reports %}<span class="sidebar-count">{{ open_reports }}</span>{% endif %}</a>
+    <a class="sidebar-link" href="{% url 'administration:disputes' %}"><span class="sidebar-icon">⚖</span>Disputes{% if open_disputes %}<span class="sidebar-count">{{ open_disputes }}</span>{% endif %}</a>
+    <a class="sidebar-link" href="{% url 'messaging:inbox' %}"><span class="sidebar-icon">✉</span>Messages</a>
+    <a class="sidebar-link" href="{% url 'accounts:notifications' %}"><span class="sidebar-icon">♢</span>Notifications{% if unread_notifications %}<span class="sidebar-count">{{ unread_notifications }}</span>{% endif %}</a>
+    <div class="sidebar-footer">
+      <div class="admin-avatar">{{ request.user.username|first|upper }}</div>
+      <div><strong>{{ request.user.get_full_name|default:request.user.username }}</strong><small>Administrator</small>
+      </div>
+      <form class="sidebar-logout" method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button
+          title="Log out" aria-label="Log out">↗</button></form>
+    </div>
+  </aside>
+
+  <section class="admin-main">
+    <div class="admin-topbar">
+      <div>
+        <div class="eyebrow">ADMINISTRATION / OVERVIEW</div>
+        <h1>Platform overview</h1>
+        <p>Welcome back, {{ request.user.first_name|default:request.user.username }}. You have {{ pending_actions }}
+          pending administrative action{{ pending_actions|pluralize }}.</p>
+      </div>
+      <div class="admin-top-actions">
+        <div class="dropdown">
+          <button class="notification-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications">♢{% if unread_notifications %}<span>{{ unread_notifications }}</span>{% endif %}</button>
+          <div class="dropdown-menu dropdown-menu-end notification-menu">
+            <div class="notification-menu-heading">Recent notifications</div>
+            {% for notification in recent_notifications %}
+            <a class="dropdown-item notification-item"
+              href="{% if notification.url %}{{ notification.url }}{% else %}{% url 'accounts:notifications' %}{% endif %}">
+              <strong>{{ notification.title }}</strong><small>{{ notification.message }}</small>
+            </a>
+            {% empty %}<span class="dropdown-item text-muted">No notifications yet.</span>{% endfor %}
+            <a class="dropdown-item notification-all" href="{% url 'accounts:notifications' %}">View all
+              notifications</a>
+          </div>
+        </div>
+        <div class="admin-profile">
+          <span class="admin-avatar">{{ request.user.username|first|upper }}</span>
+          <span>{{ request.user.get_full_name|default:request.user.username }}</span>
+        </div>
+        <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="admin-logout">Log
+            out</button></form>
+      </div>
+    </div>
+
+    <div class="admin-section-heading">
+      <div>
+        <h2>Users and properties</h2>
+        <p>Live totals from the platform database.</p>
+      </div>
+    </div>
+    <div class="admin-stats">
+      <article class="stat-card">
+        <div class="stat-heading"><span>Students</span><span class="stat-icon">♙</span></div>
+        <div class="stat-value">{{ total_students }}</div><a class="stat-link"
+          href="{% url 'administration:students' %}">View students →</a>
+      </article>
+      <article class="stat-card">
+        <div class="stat-heading"><span>Landlords</span><span class="stat-icon">♧</span></div>
+        <div class="stat-value">{{ total_landlords }}</div>
+        <div class="stat-foot">{{ approved_landlords }} approved · {{ rejected_landlords }} rejected</div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-heading"><span>Pending applications</span><span class="stat-icon">◷</span></div>
+        <div class="stat-value">{{ pending_landlords }}</div>
+        <div class="stat-foot">{{ information_requested_landlords }} need more information</div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-heading"><span>Hostels</span><span class="stat-icon">⌂</span></div>
+        <div class="stat-value">{{ total_hostels }}</div>
+        <div class="stat-foot">{{ pending_hostels }} pending · {{ approved_hostels }} approved</div>
+      </article>
+    </div>
+
+    <div class="admin-section-heading">
+      <div>
+        <h2>Bookings and finances</h2>
+        <p>Successful payments only are included in received totals.</p>
+      </div>
+    </div>
+    <div class="admin-stats">
+      <article class="stat-card">
+        <div class="stat-heading"><span>Total bookings</span><span class="stat-icon">▣</span></div>
+        <div class="stat-value">{{ total_bookings }}</div>
+        <div class="stat-foot">{{ confirmed_bookings }} confirmed</div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-heading"><span>Payments received</span><span class="stat-icon">KSh</span></div>
+        <div class="stat-value stat-money">KSh {{ total_payments|floatformat:0 }}</div>
+        <div class="stat-foot">{{ payment_count }} successful transactions</div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-heading"><span>Commission earned</span><span class="stat-icon">%</span></div>
+        <div class="stat-value stat-money">KSh {{ commission_earned|floatformat:0 }}</div><a class="stat-link"
+          href="{% url 'administration:financials' %}?view=commissions">Review commissions →</a>
+      </article>
+      <article class="stat-card">
+        <div class="stat-heading"><span>Withdrawals pending</span><span class="stat-icon">⇧</span></div>
+        <div class="stat-value">{{ pending_withdrawals }}</div>
+        <div class="stat-foot">KSh {{ pending_withdrawal_amount|floatformat:0 }} requested</div>
+      </article>
+    </div>
+    <div class="admin-stats admin-stats-short">
+      <article class="stat-card">
+        <div class="stat-heading"><span>Open disputes</span><span class="stat-icon">⚖</span></div>
+        <div class="stat-value">{{ open_disputes }}</div><a class="stat-link"
+          href="{% url 'administration:disputes' %}">Review disputes →</a>
+      </article>
+      <article class="stat-card">
+        <div class="stat-heading"><span>Open reports</span><span class="stat-icon">⚑</span></div>
+        <div class="stat-value">{{ open_reports }}</div><a class="stat-link"
+          href="{% url 'administration:reports' %}">Review reports →</a>
+      </article>
+      <article class="stat-card">
+        <div class="stat-heading"><span>Reports reviewed</span><span class="stat-icon">✓</span></div>
+        <div class="stat-value">{{ reviewed_reports }}</div>
+        <div class="stat-foot">Resolved or reviewed</div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-heading"><span>Resolved disputes</span><span class="stat-icon">✓</span></div>
+        <div class="stat-value">{{ resolved_disputes }}</div>
+        <div class="stat-foot">Documented outcomes</div>
+      </article>
+    </div>
+
+    <div class="admin-section-heading">
+      <div>
+        <h2>Pending administrative actions</h2>
+        <p>Review applications and listings from their detailed records.</p>
+      </div>
+      <a class="admin-profile-link" href="{% url 'administration:review_landlords' %}?status=pending">View landlord
+        queue <span>→</span></a>
+    </div>
+    <div class="admin-queues">
+      <article class="queue-card">
+        <div class="queue-header">
+          <div class="queue-symbol">♧</div>
+          <div>
+            <h3>Landlord applications</h3>
+            <p>{{ pending_landlords }} awaiting approval</p>
+          </div>
+          <a href="{% url 'administration:review_landlords' %}" aria-label="View all landlord applications">→</a>
+        </div>
+        {% for application in landlord_applications %}
+        <div class="queue-row">
+          <div class="queue-person">{{ application.applicant.username|first|upper }}</div>
+          <div class="queue-info"><strong>{{ application.applicant.get_full_name|default:application.applicant.username }}</strong><small>{{ application.applicant.email }} · {{ application.applicant.get_landlord_status_display }}</small></div>
+          <a class="queue-review"
+            href="{% url 'administration:landlord_application_detail' application.applicant_id %}">Review</a>
+        </div>
+        {% empty %}<p class="queue-empty">No landlord applications need review.</p>{% endfor %}
+        <a class="queue-action" href="{% url 'administration:review_landlords' %}">Manage landlord applications
+          <span>→</span></a>
+      </article>
+      <article class="queue-card">
+        <div class="queue-header">
+          <div class="queue-symbol hostel-person">⌂</div>
+          <div>
+            <h3>Hostel approvals</h3>
+            <p>{{ pending_hostels }} listings to review</p>
+          </div>
+          <a href="{% url 'administration:review_hostels' %}?status=pending"
+            aria-label="View pending hostel approvals">→</a>
+        </div>
+        {% for hostel in hostel_applications %}
+        <div class="queue-row">
+          <div class="queue-person hostel-person">{{ hostel.name|first|upper }}</div>
+          <div class="queue-info"><strong>{{ hostel.name }}</strong><small>{{ hostel.town }}, {{ hostel.county }} · {{ hostel.landlord.username }}</small></div>
+          <a class="queue-review" href="{% url 'administration:hostel_detail' hostel.pk %}">Review</a>
+        </div>
+        {% empty %}<p class="queue-empty">No hostel listings are awaiting approval.</p>{% endfor %}
+        <a class="queue-action" href="{% url 'administration:review_hostels' %}?status=pending">Review hostel listings
+          <span>→</span></a>
+      </article>
+    </div>
+
+    <article class="recent-card">
+      <div class="recent-heading">
+        <div>
+          <h2>Recent registrations</h2>
+          <p>Newest accounts registered</p>
+        </div><a href="{% url 'administration:students' %}" class="table-link">View students →</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table admin-table align-middle mb-0">
+          <thead>
+            <tr>
+              <th>NAME</th>
+              <th>EMAIL</th>
+              <th>ROLE</th>
+              <th>REGISTERED</th>
+            </tr>
+          </thead>
+          <tbody>{% for person in recent_registrations %}
+            <tr>
+              <td class="reference-cell">{{ person.get_full_name|default:person.username }}</td>
+              <td>{{ person.email|default:"—" }}</td>
+              <td>{{ person.get_role_display }}</td>
+              <td>{{ person.date_joined|date:"d M Y" }}</td>
+            </tr>
+            {% empty %}<tr>
+              <td class="table-empty" colspan="4">No accounts have registered yet.</td>
+            </tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="recent-card">
+      <div class="recent-heading">
+        <div>
+          <h2>Recent bookings</h2>
+          <p>Latest reservation activity</p>
+        </div><a href="{% url 'administration:bookings' %}" class="table-link">View bookings →</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table admin-table align-middle mb-0">
+          <thead>
+            <tr>
+              <th>REFERENCE</th>
+              <th>STUDENT</th>
+              <th>HOSTEL</th>
+              <th>CHECK-IN</th>
+              <th>STATUS</th>
+              <th>AMOUNT</th>
+            </tr>
+          </thead>
+          <tbody>{% for booking in recent_bookings %}
+            <tr>
+              <td class="reference-cell">{{ booking.reference }}</td>
+              <td>{{ booking.student.get_full_name|default:booking.student.username }}</td>
+              <td>{{ booking.hostel.name }}</td>
+              <td>{{ booking.check_in_date|date:"d M Y" }}</td>
+              <td><span class="status-pill status-{{ booking.status }}">{{ booking.get_status_display }}</span></td>
+              <td class="amount-cell">KSh {{ booking.amount|floatformat:0 }}</td>
+            </tr>
+            {% empty %}<tr>
+              <td class="table-empty" colspan="6">Bookings will appear here after students make reservations.</td>
+            </tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="recent-card">
+      <div class="recent-heading">
+        <div>
+          <h2>Recent transactions</h2>
+          <p>Verified successful payment records</p>
+        </div><a href="{% url 'administration:financials' %}?view=payments" class="table-link">View payments →</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table admin-table align-middle mb-0">
+          <thead>
+            <tr>
+              <th>MPESA RECEIPT</th>
+              <th>BOOKING</th>
+              <th>LANDLORD</th>
+              <th>PAID</th>
+              <th>COMMISSION</th>
+              <th>DATE</th>
+            </tr>
+          </thead>
+          <tbody>{% for payment in recent_transactions %}
+            <tr>
+              <td class="reference-cell">{{ payment.mpesa_receipt|default:"Pending receipt" }}</td>
+              <td>{{ payment.booking.reference }}</td>
+              <td>{{ payment.landlord.username }}</td>
+              <td class="amount-cell">KSh {{ payment.amount|floatformat:0 }}</td>
+              <td>KSh {{ payment.commission|floatformat:0 }}</td>
+              <td>{{ payment.paid_at|date:"d M Y"|default:"—" }}</td>
+            </tr>
+            {% empty %}<tr>
+              <td class="table-empty" colspan="6">No successful payments recorded yet.</td>
+            </tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+    <footer class="admin-footer">Hostel Kenya Administration <span>·</span> Trusted student accommodation across Kenya.
+    </footer>
+  </section>
+</div>
+{% endblock %}

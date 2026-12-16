@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Notifications | Hostel Kenya{% endblock %}
+{% block content %}
+<section class="container pt-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 reveal">
+    <div>
+      <span class="hk-eyebrow">Account activity</span>
+      <h1 class="section-title mb-1">Notifications</h1>
+      <p class="text-muted mb-0">Account updates and review decisions.</p>
+    </div>
+    <form method="post">{% csrf_token %}<button class="btn btn-outline-primary">Mark all as read</button></form>
+  </div>
+  <div class="row justify-content-center">
+    <div class="col-lg-9">
+      {% for notification in notifications %}
+      <article class="card mb-2 reveal {% if not notification.read_at %}border-start border-4{% endif %}" {% if not notification.read_at %}style="border-left-color:var(--hk-green) !important"{% endif %}>
+        <div class="card-body d-flex justify-content-between gap-3">
+          <div>
+            <strong>{{ notification.title }}</strong>
+            <p class="mb-1 mt-1 small">{{ notification.message }}</p>
+            {% if notification.url %}<a class="small fw-semibold" href="{{ notification.url }}">View details →</a>{% endif %}
+          </div>
+          <small class="text-muted text-nowrap">{{ notification.created_at|date:"d M Y, H:i" }}</small>
+        </div>
+      </article>
+      {% empty %}
+      <div class="card hk-empty reveal">
+        <div class="hk-empty-icon">✉</div>
+        <h3 class="h5">You're all caught up</h3>
+        <p class="mb-0">You have no notifications.</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

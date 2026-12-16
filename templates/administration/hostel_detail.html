@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags static %}
+{% block title %}Review {{ hostel.name }} | Hostel Kenya{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/admin-dashboard.css' %}">{% endblock %}
+{% block content %}
+<div class="admin-page-heading">
+  <div><div class="eyebrow">PROPERTY MANAGEMENT / LISTING REVIEW</div><h1>{{ hostel.name }}</h1><p>{{ hostel.town }}, {{ hostel.county }} · <span class="status-pill status-{{ hostel.verification_status }}">{{ hostel.get_verification_status_display }}</span></p></div>
+  <a class="btn btn-soft" href="{% url 'administration:review_hostels' %}">Back to listings</a>
+</div>
+{% if hostel.review_note %}<div class="alert alert-warning"><strong>Latest review note:</strong> {{ hostel.review_note }}</div>{% endif %}
+<div class="admin-detail-grid">
+  <section class="admin-list-card">
+    <h2 class="detail-section-title">Listing information</h2>
+    <dl class="detail-grid">
+      <dt>Landlord</dt><dd>{{ hostel.landlord.get_full_name|default:hostel.landlord.username }} · {{ hostel.landlord.get_landlord_status_display }}</dd>
+      <dt>Description</dt><dd>{{ hostel.description }}</dd>
+      <dt>Location</dt><dd>{{ hostel.physical_location }}, {{ hostel.town }}, {{ hostel.county }}</dd>
+      <dt>Contact</dt><dd>{{ hostel.phone }}</dd>
+      <dt>Coordinates</dt><dd>{% if hostel.latitude and hostel.longitude %}{{ hostel.latitude }}, {{ hostel.longitude }}{% else %}Not provided{% endif %}</dd>
+      <dt>Nearby institutions</dt><dd>{% for institution in hostel.nearby_universities.all %}{{ institution.name }}{% if not forloop.last %}, {% endif %}{% empty %}Not specified{% endfor %}</dd>
+      <dt>Amenities</dt><dd>{% for amenity in hostel.amenities.all %}<span class="badge text-bg-light border">{{ amenity.name }}</span> {% empty %}Not specified{% endfor %}</dd>
+      <dt>House rules</dt><dd>{{ hostel.house_rules|default:"Not provided" }}</dd>
+    </dl>
+    <h2 class="detail-section-title mt-4">Declared room quantities</h2>
+    <div class="table-responsive"><table class="table admin-table"><thead><tr><th>CATEGORY</th><th>QUANTITY</th></tr></thead><tbody>
+      <tr><td>Bedsitter</td><td>{{ hostel.bedsitter_count }}</td></tr>
+      <tr><td>Single room</td><td>{{ hostel.single_room_count }}</td></tr>
+      <tr><td>One bedroom</td><td>{{ hostel.one_bedroom_count }}</td></tr>
+      <tr><td>Two bedroom</td><td>{{ hostel.two_bedroom_count }}</td></tr>
+    </tbody></table></div>
+    <h2 class="detail-section-title mt-4">Photos</h2>
+    <div class="admin-photo-grid">{% for image in hostel.images.all %}<figure><img src="{{ image.image.url }}" alt="{{ image.caption|default:hostel.name }}"><figcaption>{{ image.caption|default:"Hostel photo" }}</figcaption></figure>{% empty %}<p class="text-muted">No photos submitted.</p>{% endfor %}</div>
+    <h2 class="detail-section-title mt-4">Rooms and prices</h2>
+    <div class="table-responsive"><table class="table admin-table"><thead><tr><th>ROOM</th><th>TYPE</th><th>BEDS AVAILABLE</th><th>PRICE</th><th>AMENITIES</th></tr></thead><tbody>
+      {% for room in hostel.rooms.all %}<tr><td>{{ room.room_number }}</td><td>{{ room.room_type }}</td><td>{{ room.available_beds }} / {{ room.bed_count }}</td><td>KSh {{ room.price }}</td><td>{% for amenity in room.amenities.all %}{{ amenity.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td></tr>{% empty %}<tr><td colspan="5">No rooms added yet.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+  <section class="admin-list-card">
+    <h2 class="detail-section-title">Review this listing</h2>
+    <p class="text-muted">A listing is public only after the landlord is approved and this hostel is approved.</p>
+    <form method="post" data-review-form>
+      {% csrf_token %}
+      {{ form|crispy }}
+      <button class="btn btn-primary">Save review decision</button>
+    </form>
+    <hr>
+    <h2 class="detail-section-title">Review history</h2>
+    <div class="history-list">{% for event in hostel.review_history.all %}
+      <div class="history-item"><span class="history-dot"></span><div><strong>{{ event.get_status_display }}</strong><small>{{ event.created_at|date:"d M Y, H:i" }}{% if event.actor %} · {{ event.actor.get_full_name|default:event.actor.username }}{% endif %}</small>{% if event.note %}<p>{{ event.note }}</p>{% endif %}</div></div>
+    {% empty %}<p class="text-muted">No review history yet.</p>{% endfor %}</div>
+  </section>
+</div>
+<script>document.querySelectorAll("[data-review-form]").forEach(function(form){form.addEventListener("submit",function(event){if(!window.confirm("Submit this hostel review?"))event.preventDefault();});});</script>
+{% endblock %}

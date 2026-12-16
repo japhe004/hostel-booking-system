@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Pay for booking {{ booking.reference }} | Hostel Kenya{% endblock %}
+{% block content %}
+<section class="container">
+  <div class="auth-card reveal" style="max-width:560px">
+    <div class="card">
+      <div class="auth-head text-center">
+        <span class="hk-eyebrow justify-content-center">M-Pesa payment</span>
+        <h1 class="h4 mb-1">Pay for your booking</h1>
+        <p class="text-muted small mb-0">Reference: <strong>{{ booking.reference }}</strong></p>
+      </div>
+      <div class="auth-body">
+        <div class="bg-soft rounded-xl p-3 mb-3 text-center">
+          <small class="text-muted d-block">Amount due</small>
+          <div class="fs-3 fw-bold" style="color:var(--hk-green)">KSh {{ booking.amount|floatformat:2 }}</div>
+          <small class="text-muted">{{ booking.hostel.name }} · {{ booking.room.room_number }}</small>
+        </div>
+        <form method="post">
+          {% csrf_token %}
+          <label class="form-label" for="mpesa-phone">M-Pesa phone number</label>
+          <div class="input-group mb-3">
+            <span class="input-group-text">₳</span>
+            <input class="form-control" id="mpesa-phone" name="phone" placeholder="2547XXXXXXXX" inputmode="numeric"
+              pattern="[0-9]{10,15}" required>
+          </div>
+          <small class="text-muted d-block mb-3">You will receive an STK push prompt on this number. Enter it in the
+            format 2547XXXXXXXX.</small>
+          <button class="btn btn-primary w-100 btn-lg">Send STK Push</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load static %}
+{% load admin_tags %}
+{% block title %}Landlord Applications | Hostel Kenya{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/admin-dashboard.css' %}">{% endblock %}
+{% block content %}
+<div class="admin-page-heading">
+  <div><div class="eyebrow">USER MANAGEMENT</div><h1>Landlord applications</h1><p>Search, filter and review submitted landlord verification details.</p></div>
+  <a class="btn btn-soft" href="{% url 'administration:dashboard' %}">Back to dashboard</a>
+</div>
+<div class="status-tabs">
+  <a class="{% if not status %}active{% endif %}" href="{% url 'administration:review_landlords' %}">All <span>{{ status_counts.pending|add:status_counts.approved|add:status_counts.rejected|add:status_counts.information_requested|add:status_counts.suspended }}</span></a>
+  {% for value, label in statuses %}<a class="{% if status == value %}active{% endif %}" href="?status={{ value }}">{{ label }} <span>{{ status_counts|get_item:value }}</span></a>{% endfor %}
+</div>
+<form class="admin-filter-form" method="get">
+  <input class="form-control" type="search" name="q" value="{{ query }}" placeholder="Search name, email, phone, county or location">
+  <select class="form-select" name="status"><option value="">All statuses</option>{% for value, label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  <select class="form-select" name="sort"><option value="">Newest first</option><option value="oldest" {% if request.GET.sort == "oldest" %}selected{% endif %}>Oldest first</option><option value="name" {% if request.GET.sort == "name" %}selected{% endif %}>Name</option></select>
+  <button class="btn btn-primary">Filter</button>
+</form>
+<section class="admin-list-card">
+  <div class="admin-list-header"><strong>{{ page_obj.paginator.count }} application{{ page_obj.paginator.count|pluralize }}</strong><span>Open a record to review documents and make a decision.</span></div>
+  <div class="table-responsive"><table class="table admin-table align-middle mb-0">
+    <thead><tr><th>APPLICANT</th><th>CONTACT</th><th>LOCATION</th><th>SUBMITTED</th><th>STATUS</th><th></th></tr></thead>
+    <tbody>{% for landlord in page_obj %}
+      <tr>
+        <td><strong>{{ landlord.get_full_name|default:landlord.username }}</strong><small class="table-subtext">{{ landlord.landlord_application.hostel_name|default:landlord.username }}</small></td>
+        <td>{{ landlord.email|default:"—" }}<small class="table-subtext">{{ landlord.phone|default:"No phone" }}</small></td>
+        <td>{% if landlord.landlord_application.county %}{{ landlord.landlord_application.county }} · {{ landlord.landlord_application.location }}{% else %}Not provided{% endif %}</td>
+        <td>{{ landlord.date_joined|date:"d M Y" }}</td>
+        <td><span class="status-pill status-{{ landlord.landlord_status }}">{{ landlord.get_landlord_status_display }}</span></td>
+        <td><a class="btn btn-sm btn-outline-primary" href="{% url 'administration:landlord_application_detail' landlord.pk %}">Review application</a></td>
+      </tr>
+    {% empty %}<tr><td class="table-empty" colspan="6">No landlord applications match these filters.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% include "administration/includes/pagination.html" with page_obj=page_obj %}
+</section>
+{% endblock %}

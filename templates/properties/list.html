@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Browse Hostels | Hostel Kenya{% endblock %}
+{% block content %}
+<section class="container pt-4">
+  <div class="mb-4 reveal">
+    <span class="hk-eyebrow">Discovery</span>
+    <h1 class="section-title mb-1">Discover student hostels</h1>
+    <p class="section-sub mb-0">Filter by location, price and room type. Availability reflects live bed counts.</p>
+  </div>
+
+  <form class="card mb-4 p-3 reveal" method="get" aria-label="Filter hostels">
+    <div class="row g-3 align-items-end">
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="f-county">County</label>
+        <input class="form-control" id="f-county" name="county" placeholder="County" value="{{ request.GET.county }}">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="f-town">Town</label>
+        <input class="form-control" id="f-town" name="town" placeholder="Town" value="{{ request.GET.town }}">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="f-roomtype">Room type</label>
+        <input class="form-control" id="f-roomtype" name="room_type" placeholder="e.g. single"
+          value="{{ request.GET.room_type }}">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="f-min">Min price</label>
+        <input class="form-control" id="f-min" type="number" name="min_price" placeholder="KSh"
+          value="{{ request.GET.min_price }}">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="f-max">Max price</label>
+        <input class="form-control" id="f-max" type="number" name="max_price" placeholder="KSh"
+          value="{{ request.GET.max_price }}">
+      </div>
+      <div class="col-12 col-md-2 d-flex gap-2">
+        <select class="form-select" name="sort" aria-label="Sort results">
+          <option value="">Sort</option>
+          <option value="price_low" {% if request.GET.sort == "price_low" %}selected{% endif %}>Lowest price</option>
+          <option value="price_high" {% if request.GET.sort == "price_high" %}selected{% endif %}>Highest price</option>
+          <option value="newest" {% if request.GET.sort == "newest" %}selected{% endif %}>Newest</option>
+        </select>
+        <button class="btn btn-primary px-3" title="Apply filters">→</button>
+      </div>
+    </div>
+  </form>
+
+  <p class="text-muted small reveal">{{ hostels.count }} hostel{{ hostels.count|pluralize }} found</p>
+  <div class="row g-4 pb-4">
+    {% for hostel in hostels %}
+    <div class="col-sm-6 col-lg-4 reveal">
+      <a class="card hk-card-hover hk-hostel-card"
+        href="{% if user.is_authenticated %}{% url 'property_detail' hostel.pk %}{% else %}{% url 'accounts:login' %}?next={% url 'property_detail' hostel.pk %}{% endif %}">
+        <div class="hk-hostel-media">
+          {% if hostel.images.first %}
+          <img src="{{ hostel.images.first.image.url }}" alt="{{ hostel.name }}" loading="lazy">
+          {% else %}
+          <img src="https://images.unsplash.com/photo-1502672260266-e1c9592c7a0a?auto=format&fit=crop&w=800&q=60"
+            alt="{{ hostel.name }}" loading="lazy">
+          {% endif %}
+          <span class="hk-badge hk-badge-green hk-badge-verified">Verified</span>
+          <span class="hk-price-tag">{% if hostel.lowest %}From KSh {{ hostel.lowest|floatformat:0 }}{% else %}Room
+            pricing available{% endif %}</span>
+        </div>
+        <div class="hk-hostel-body">
+          <h3>{{ hostel.name }}</h3>
+          <span class="hk-hostel-loc">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            {{ hostel.town }}, {{ hostel.county }}
+          </span>
+          <div class="hk-amenity-chips">
+            {% for amenity in hostel.amenities.all|slice:":3" %}<span class="hk-chip">{{ amenity.name }}</span>{% endfor %}
+            {% if hostel.available_beds_count %}<span class="hk-chip hk-chip-muted">{{ hostel.available_beds_count }} beds available</span>{% else %}<span class="hk-chip hk-chip-muted">No beds right now</span>{% endif %}
+          </div>
+        </div>
+      </a>
+    </div>
+    {% empty %}
+    <div class="col-12">
+      <div class="card hk-empty reveal">
+        <div class="hk-empty-icon">⌂</div>
+        <h3 class="h5">No hostels match these filters</h3>
+        <p class="mb-0">Try widening your search — fewer filters find more results.</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}Hostel Kenya — Find verified student accommodation{% endblock %}
+{% block content %}
+<!-- ============ Hero + search ============ -->
+<section class="container pt-4">
+  <div class="hk-hero reveal">
+    <div class="hk-hero-media">
+      {% if hostels.first.images.first %}
+      <img src="{{ hostels.first.images.first.image.url }}" alt="Featured student hostel">
+      {% else %}
+      <img src="https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=1600&q=70"
+        alt="Modern student accommodation">
+      {% endif %}
+    </div>
+    <div class="hk-hero-inner">
+      <span class="hk-eyebrow">Verified student housing</span>
+      <h1>Find accommodation near your campus</h1>
+      <p class="lead">Search approved, landlord-verified student hostels across Kenya. Compare rooms, see real
+        availability and book securely with M-Pesa.</p>
+      <div class="d-flex flex-wrap gap-2 mt-4">
+        <a class="btn btn-primary btn-lg" href="{% url 'property_list' %}">Browse hostels</a>
+        {% if not user.is_authenticated %}<a class="btn btn-outline-light btn-lg"
+          href="{% url 'accounts:register' %}">Create an account</a>{% endif %}
+      </div>
+      <div class="hk-hero-stats">
+        <div class="hk-hero-stat"><strong>{{ hostels.count }}+</strong><span>Listed hostels</span></div>
+        <div class="hk-hero-stat"><strong>M-Pesa</strong><span>Secure payments</span></div>
+        <div class="hk-hero-stat"><strong>Verified</strong><span>Landlords approved</span></div>
+      </div>
+    </div>
+  </div>
+
+  <form class="hk-search" action="{% url 'property_list' %}" method="get" aria-label="Search hostels">
+    <div class="row g-3 align-items-end">
+      <div class="col-6 col-md-3">
+        <label class="form-label" for="q-university">University / College</label>
+        <input class="form-control" id="q-university" name="university" placeholder="e.g. JKUAT">
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label" for="q-county">County</label>
+        <input class="form-control" id="q-county" name="county" placeholder="e.g. Kiambu">
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label" for="q-town">Town</label>
+        <input class="form-control" id="q-town" name="town" placeholder="e.g. Juja">
+      </div>
+      <div class="col-6 col-md-3">
+        <button class="btn btn-primary w-100 btn-lg">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+            class="me-1">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          Search
+        </button>
+      </div>
+    </div>
+  </form>
+</section>
+
+<!-- ============ Featured hostels ============ -->
+<section class="container my-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4 reveal">
+    <div>
+      <span class="hk-eyebrow">Featured stays</span>
+      <h2 class="section-title mb-1">Hostels ready to book</h2>
+      <p class="section-sub mb-0">Freshly approved listings with live bed availability.</p>
+    </div>
+    <a class="btn btn-outline-primary" href="{% url 'property_list' %}">View all hostels →</a>
+  </div>
+  <div class="row g-4">
+    {% for hostel in hostels %}
+    <div class="col-sm-6 col-lg-4 reveal">
+      <a class="card hk-card-hover hk-hostel-card"
+        href="{% if user.is_authenticated %}{% url 'property_detail' hostel.pk %}{% else %}{% url 'accounts:login' %}?next={% url 'property_detail' hostel.pk %}{% endif %}">
+        <div class="hk-hostel-media">
+          {% if hostel.images.first %}
+          <img src="{{ hostel.images.first.image.url }}" alt="{{ hostel.name }}" loading="lazy">
+          {% else %}
+          <img src="https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=60"
+            alt="{{ hostel.name }}" loading="lazy">
+          {% endif %}
+          <span class="hk-badge hk-badge-green hk-badge-verified">Verified</span>
+          <span class="hk-price-tag">{% if hostel.lowest_price %}From KSh {{ hostel.lowest_price|floatformat:0 }}{% else %}Room pricing available{% endif %}</span>
+        </div>
+        <div class="hk-hostel-body">
+          <h3>{{ hostel.name }}</h3>
+          <span class="hk-hostel-loc">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            {{ hostel.town }}, {{ hostel.county }}
+          </span>
+          <div class="hk-amenity-chips">
+            {% for amenity in hostel.amenities.all|slice:":3" %}<span class="hk-chip">{{ amenity.name }}</span>{% endfor %}
+            {% if hostel.available_beds_count %}<span class="hk-chip hk-chip-muted">{{ hostel.available_beds_count }} beds available</span>{% endif %}
+          </div>
+        </div>
+      </a>
+    </div>
+    {% empty %}
+    <div class="col-12">
+      <div class="card hk-empty reveal">
+        <div class="hk-empty-icon">⌂</div>
+        <h3 class="h5">No published hostels yet</h3>
+        <p class="mb-0">Approved listings will appear here as landlords publish them.</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- ============ Why us ============ -->
+<section class="container my-5 py-3">
+  <div class="text-center mb-4 reveal">
+    <span class="hk-eyebrow justify-content-center">Why Hostel Kenya</span>
+    <h2 class="section-title">Built for students and landlords</h2>
+  </div>
+  <div class="row g-4">
+    <div class="col-md-4 reveal">
+      <div class="card hk-feature hk-card-hover">
+        <div class="hk-feature-icon">✓</div>
+        <h3>Verified listings only</h3>
+        <p>Every hostel is reviewed by administrators, and every landlord is identity-verified before publishing.</p>
+      </div>
+    </div>
+    <div class="col-md-4 reveal">
+      <div class="card hk-feature hk-card-hover">
+        <div class="hk-feature-icon">₳</div>
+        <h3>Pay with M-Pesa</h3>
+        <p>Reserve your bed and pay securely with an STK push. Payments are tracked with commission-free clarity.</p>
+      </div>
+    </div>
+    <div class="col-md-4 reveal">
+      <div class="card hk-feature hk-card-hover">
+        <div class="hk-feature-icon">✉</div>
+        <h3>Talk directly</h3>
+        <p>Message landlords on-platform to ask about rooms, rules and viewings before you commit.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ How it works ============ -->
+<section id="how-it-works" class="bg-ink my-5">
+  <div class="container py-5">
+    <div class="text-center mb-5 reveal">
+      <span class="hk-eyebrow justify-content-center" style="color:#8fd8b3">Simple process</span>
+      <h2 class="section-title" style="color:var(--hk-white)">How booking works</h2>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-3 reveal">
+        <div class="hk-step-num">1</div>
+        <h3 class="h5" style="color:var(--hk-white)">Search</h3>
+        <p class="mb-0" style="color:rgba(244,248,246,.65)">Filter by university, county, town, price and room type.</p>
+      </div>
+      <div class="col-md-3 reveal">
+        <div class="hk-step-num">2</div>
+        <h3 class="h5" style="color:var(--hk-white)">Choose a room</h3>
+        <p class="mb-0" style="color:rgba(244,248,246,.65)">See real bed availability and prices for every room.</p>
+      </div>
+      <div class="col-md-3 reveal">
+        <div class="hk-step-num">3</div>
+        <h3 class="h5" style="color:var(--hk-white)">Pay with M-Pesa</h3>
+        <p class="mb-0" style="color:rgba(244,248,246,.65)">Confirm on your phone with an STK push — no cash.</p>
+      </div>
+      <div class="col-md-3 reveal">
+        <div class="hk-step-num">4</div>
+        <h3 class="h5" style="color:var(--hk-white)">Move in</h3>
+        <p class="mb-0" style="color:rgba(244,248,246,.65)">Check in on your date with a confirmed booking reference.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CTA ============ -->
+<section class="container my-5">
+  <div class="card reveal" style="background:var(--hk-green);border:0">
+    <div class="card-body p-4 p-md-5 d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <h2 class="section-title mb-1" style="color:#fff">Have a hostel to rent?</h2>
+        <p class="mb-0" style="color:rgba(255,255,255,.85)">Apply as a landlord, get verified and start receiving
+          bookings from students near you.</p>
+      </div>
+      <a class="btn btn-light btn-lg text-success fw-bold" href="{% url 'accounts:register' %}">Get started</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Book Room {{ room.room_number }} | Hostel Kenya{% endblock %}
+{% block content %}
+<section class="container">
+  <div class="auth-card reveal" style="max-width:560px">
+    <div class="card">
+      <div class="auth-head text-center">
+        <span class="hk-eyebrow justify-content-center">Booking summary</span>
+        <h1 class="h4 mb-1">Book room {{ room.room_number }}</h1>
+        <p class="text-muted small mb-0">{{ room.hostel.name }} · {{ room.hostel.town }}, {{ room.hostel.county }}</p>
+      </div>
+      <div class="auth-body">
+        <div class="bg-soft rounded-xl p-3 mb-3 d-flex justify-content-between align-items-center">
+          <div><small class="text-muted d-block">Room type</small><strong>{{ room.room_type }}</strong></div>
+          <div class="text-end"><small class="text-muted d-block">Price</small><strong style="color:var(--hk-green)">KSh
+              {{ room.price|floatformat:0 }}</strong></div>
+        </div>
+        <form method="post">
+          {% csrf_token %}
+          <label class="form-label" for="check-in">Check-in date</label>
+          <input class="form-control mb-3" id="check-in" type="date" name="check_in_date" required>
+          <button class="btn btn-primary w-100 btn-lg">Continue to M-Pesa</button>
+        </form>
+        <p class="auth-alt">You'll pay securely via M-Pesa STK push after confirming the date.</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Booking Disputes | Hostel Kenya{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/admin-dashboard.css' %}">{% endblock %}
+{% block content %}
+<div class="admin-page-heading"><div><div class="eyebrow">COMMUNICATION / RESOLUTION</div><h1>Booking disputes</h1><p>Review and record documented dispute outcomes.</p></div><a class="btn btn-outline-primary" href="{% url 'administration:dashboard' %}">Back to dashboard</a></div>
+<section class="admin-list-card">{% for dispute in page_obj %}
+  <article class="review-record">
+    <div class="record-heading"><div><strong>{{ dispute.booking.reference }} · {{ dispute.booking.hostel.name }}</strong><small>Raised by {{ dispute.raised_by.username }} · {{ dispute.created_at|date:"d M Y, H:i" }}</small></div><span class="status-pill status-{{ dispute.status }}">{{ dispute.get_status_display }}</span></div>
+    <p>{{ dispute.details }}</p>
+    <form method="post" action="{% url 'administration:resolve_dispute' dispute.pk %}" class="row g-2 align-items-end">{% csrf_token %}
+      <div class="col-md-3"><label class="form-label">Status</label><select class="form-select" name="status"><option value="open" {% if dispute.status == "open" %}selected{% endif %}>Open</option><option value="under_review" {% if dispute.status == "under_review" %}selected{% endif %}>Under review</option><option value="resolved" {% if dispute.status == "resolved" %}selected{% endif %}>Resolved</option></select></div>
+      <div class="col-md-7"><label class="form-label">Resolution note</label><textarea class="form-control" rows="2" name="resolution_note">{{ dispute.resolution_note }}</textarea></div>
+      <div class="col-md-2"><button class="btn btn-primary w-100">Save</button></div>
+    </form>
+  </article>
+{% empty %}<div class="queue-empty">No booking disputes have been filed.</div>{% endfor %}
+{% include "administration/includes/pagination.html" with page_obj=page_obj %}
+</section>
+{% endblock %}
