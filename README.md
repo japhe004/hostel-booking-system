@@ -65,3 +65,6 @@ implemented. The current Django messaging interface must remain fail closed
 for message sending until the official Matrix JavaScript SDK integration has
 been implemented and verified. Do not enable messaging by changing the
 development feature gate.
+
+picture of it
+![alt text](image.png)
